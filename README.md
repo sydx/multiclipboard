@@ -1,2 +1,132 @@
-# multiclipboard
-Multiclipboard
+# MultiClipboard 0.1.0
+
+A small, local Windows clipboard switcher. It stores the last **10 copy events**
+by default, and lets you navigate the history without changing its order.
+
+## Run
+
+1. Extract the ZIP into a folder, for example `C:\Users\you\dev\multiclipboard`.
+2. Double-click **multiclipboard.cmd**, or run from PowerShell:
+
+   ```powershell
+   .\multiclipboard.cmd
+   ```
+
+   On the first run, this builds `bin\MultiClipboard.exe` using the compiler
+   included with Windows' .NET Framework 4.x. No NuGet packages, Python,
+   Visual Studio, administrator rights or Internet access are needed if the
+   framework/compiler is installed.
+
+3. Look for the clipboard icon in the Windows notification area
+   (you may need to open the hidden-icons panel).
+
+Tested target: standard Windows desktop environments with .NET Framework
+4.x (recommend 4.8/4.8.1) and Windows 10/11. The source package has not been
+compiled or exercised on Windows in its preparation environment.
+
+For a rebuild, exit MultiClipboard from its tray menu, then run
+`build.cmd`. The resulting executable is standalone apart from the
+Windows-provided .NET Framework runtime.
+
+## Keyboard operation
+
+- Copy A, then B, then C using the usual Ctrl+C.
+- Hold **Ctrl+Alt**, press **Space** once: the selector opens with B highlighted.
+- Still holding Ctrl+Alt, press Space again: A is highlighted.
+- Release either modifier: the highlighted item is restored to the Windows
+  clipboard. Paste normally using Ctrl+V.
+- Tap Ctrl+Alt+Space again to move one more position through the history.
+  After the oldest entry, the selector wraps back to the newest.
+- While the selector is open, use Up/Down or Tab / Shift+Tab, Enter to apply,
+  or Esc to cancel. You can also select with the mouse and double-click to apply.
+- A new external copy always inserts at position 1 and resets the pointer.
+
+A quick tap of Ctrl+Alt+Space recalls one earlier item. Hold Ctrl+Alt while
+repeatedly pressing Space for an Alt+Tab-like session. The preview highlight
+is provisional until you release the modifiers or press Enter. Selection
+does not paste automatically.
+
+If a shortcut is already registered by another program, MultiClipboard tries
+an alternative. The active shortcut is shown in the system tray. Choose your
+preferred shortcut in **Settings**.
+
+## Tray menu
+
+- **Open history** — browse manually without holding any modifiers.
+- **Settings** — choose history capacity (1–200) and a global shortcut.
+- **Clear history** — clears all in-memory snapshots but leaves the actual
+  Windows clipboard unchanged.
+- **Exit** — close the utility.
+
+Settings are stored in `%LOCALAPPDATA%\MultiClipboard\settings.ini`.
+The default history length is 10. The clipboard entries themselves are not
+saved to disk and are lost on exit.
+
+## Clipboard support
+
+- Plain Unicode, ANSI and OEM text.
+- Standard HTML/RTF and CSV clipboard formats where available.
+- Standard bitmap images.
+- Standard Explorer file/folder lists (paths only; recalled as copy, not cut).
+
+A copy event containing multiple supported formats is retained as one entry.
+The tool respects Windows clipboard-history exclusion flags if supplied by
+the source. It does not send data over the network, log clipboard contents,
+inject keystrokes or require administrator privileges.
+
+Application-specific or proprietary data formats, virtual file streams, audio,
+OLE objects, animated images and some unusual image representations are not
+guaranteed to be preserved. An unsupported or explicitly excluded clipboard
+value is left intact, but is not added to history. The last supported entries
+remain available. Clipboard history is sensitive even when stored in RAM; use
+Clear history or Exit when needed. Clipboard snapshots can include sensitive
+text from programs that do not mark their contents as excluded.
+
+Large images and text consume memory. Lower the history capacity if desired.
+Very rapid repeated clipboard changes, or a clipboard held open by another
+program, can cause intermediate copies to be missed. The utility retries busy
+clipboard reads for about one second.
+
+## Optional startup on login
+
+Run the program once to build it. Create a shortcut to
+`bin\MultiClipboard.exe` and place it in the folder opened by
+Win+R, `shell:startup`. No startup setting is modified by default.
+
+## Tests
+
+Run `test.cmd` to build and execute the pure history-model tests.
+Run `build.cmd` to compile the full application.
+
+Suggested interactive Windows acceptance test:
+
+1. Copy three distinct strings A, B, C in Notepad. Open tray history; verify
+   current points to C and the order is C, B, A.
+2. Hold Ctrl+Alt and press Space twice; release the modifiers. Ctrl+V should
+   paste A. Verify that history order remains C, B, A.
+3. Tap the shortcut; Ctrl+V should paste C (wraparound).
+4. Recall B, then copy D. Open history; D should be first and current, followed
+   by C, B, A, with no extra entry generated by recall.
+5. Open the picker, change the selection and press Escape. Verify the clipboard
+   remains D. Test manual Enter and double-click selection.
+6. In Settings, reduce the size to 2, then restore it to 10. Verify only the
+   newest two remain and increasing capacity does not resurrect entries.
+7. Copy a formatted passage from Word or a browser, an image from Paint or
+   Snipping Tool, then an Explorer file list. Recall and paste each into an
+   appropriate destination; confirm text formatting, image pixels and file
+   paths survive as supported.
+8. Clear history. Confirm the Windows clipboard still pastes correctly and
+   history is empty until the next new copy.
+9. Exit, relaunch, verify settings persist and only the current clipboard
+   (if supported) is captured afresh, rather than old snapshots.
+10. Start a second instance; verify that it does not create a second tray icon.
+
+## Source layout
+
+- `src/History.cs` — bounded history model and independent cursor.
+- `src/Native.cs` — Win32 clipboard listener, hotkeys and privacy flags.
+- `src/ClipboardEntry.cs` — detached supported-format snapshots and previews.
+- `src/Picker.cs` — keyboard-driven overlay.
+- `src/Settings.cs` — local preferences and settings dialog.
+- `src/Program.cs` — tray app, retries, recall and lifecycle.
+- `tests/HistoryTests.cs` — deterministic history-model tests.
